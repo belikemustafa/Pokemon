@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=overlays-content" />
   <title>PokéSpotle — Pokédex &amp; Creature Guessing Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -154,8 +154,17 @@
       font-family: var(--font-body);
       line-height: 1.45;
       overflow-x: hidden;
+      overscroll-behavior-y: none;
+      -webkit-text-size-adjust: 100%;
       -webkit-font-smoothing: antialiased;
       transition: background-color 0.32s ease, color 0.32s ease;
+    }
+
+    button, a, input, select, textarea,
+    .ac-row, .hint-choice-row, .palette-card, .accent-pill-card, .font-card,
+    .starter-pill-btn, .mini-filter-pill, .media-poster-box, .summary-art-btn {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
 
     /* ==========================================================================
@@ -163,7 +172,11 @@
        ========================================================================== */
     .ambient-stage-layers {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 100vh;
+      height: var(--stable-vh, 100vh);
       pointer-events: none;
       z-index: 0;
       overflow: hidden;
@@ -171,9 +184,11 @@
 
     #bgParticleCanvas, #fxBurstCanvas {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
       width: 100%;
-      height: 100%;
+      height: 100vh;
+      height: var(--stable-vh, 100vh);
       pointer-events: none;
     }
     #bgParticleCanvas { z-index: 0; opacity: 0.84; transition: opacity 0.45s ease; }
@@ -276,10 +291,12 @@
       position: relative;
       z-index: 2;
       min-height: 100vh;
+      min-height: 100svh;
+      min-height: var(--stable-vh, 100svh);
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 20px 16px 56px;
+      padding: calc(20px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(56px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
     }
 
     .minimal-top-bar {
@@ -516,6 +533,8 @@
       border-radius: 14px;
       max-height: 332px;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       z-index: 75;
       box-shadow: 0 24px 56px rgba(0, 0, 0, 0.82);
       display: none;
@@ -541,7 +560,8 @@
     .ac-row:last-child { border-bottom: none; }
     .ac-row:hover, .ac-row.highlighted { background: var(--accent-soft); padding-left: 18px; }
 
-    .ac-row-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .ac-row-left { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
+    .ac-row-left > div { min-width: 0; }
     .ac-mini-sprite {
       width: 38px;
       height: 38px;
@@ -552,8 +572,8 @@
       flex-shrink: 0;
       image-rendering: pixelated;
     }
-    .ac-row-title { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); text-transform: capitalize; }
-    .ac-row-sub { font-size: 0.74rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .ac-row-title { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ac-row-sub { font-size: 0.74rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ac-row-dex {
       font-size: 0.72rem;
       font-weight: 800;
@@ -981,6 +1001,7 @@
     .s-tile {
       position: relative;
       overflow: hidden;
+      min-width: 0;
       border-radius: 10px;
       background: var(--bg-tile);
       border: 1px solid var(--border-subtle);
@@ -1032,7 +1053,7 @@
     .s-tile.bst-highlight .s-tile-lbl { color: var(--accent); }
     .s-tile.exact .s-tile-lbl { color: rgba(255, 255, 255, 0.92); }
     .s-tile.close .s-tile-lbl { color: var(--text-primary); opacity: 0.88; }
-    .s-tile-val { font-size: 0.79rem; font-weight: 800; line-height: 1.2; word-break: break-word; }
+    .s-tile-val { font-size: 0.79rem; font-weight: 800; line-height: 1.2; word-break: break-word; overflow-wrap: anywhere; }
 
     /* Moves Row */
     .moves-strip-box {
@@ -1153,8 +1174,10 @@
       background: var(--bg-secondary);
       backdrop-filter: blur(24px) saturate(145%);
       -webkit-backdrop-filter: blur(24px) saturate(145%);
-      padding: 22px 20px;
+      padding: calc(22px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px));
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -1316,7 +1339,8 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+      overscroll-behavior: contain;
       z-index: 130;
     }
     .modal-overlay.open { display: flex; animation: fadeOverlay 0.18s ease; }
@@ -1326,7 +1350,10 @@
       width: 100%;
       max-width: 600px;
       max-height: 90vh;
+      max-height: min(90vh, calc(var(--stable-vh, 100svh) - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       border-radius: 22px;
       background: var(--bg-secondary);
       backdrop-filter: blur(24px) saturate(145%);
@@ -1431,6 +1458,14 @@
 
     /* Challenge Search Box */
     .challenge-search-wrap { position: relative; margin-bottom: 12px; }
+    #challengeDropdown {
+      position: relative;
+      top: auto;
+      left: auto;
+      right: auto;
+      margin-top: 6px;
+      max-height: 220px;
+    }
     .challenge-selected-chip {
       display: flex;
       align-items: center;
@@ -1484,7 +1519,7 @@
 
     .studio-toast {
       position: fixed;
-      bottom: 22px;
+      bottom: calc(22px + env(safe-area-inset-bottom, 0px));
       left: 50%;
       transform: translateX(-50%) translateY(90px);
       background: var(--bg-card-elevated);
@@ -1494,6 +1529,8 @@
       color: var(--text-primary);
       padding: 10px 18px;
       border-radius: 999px;
+      max-width: calc(100vw - 28px);
+      text-align: center;
       font-size: 0.84rem;
       font-weight: 700;
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.74);
@@ -1510,11 +1547,42 @@
       }
     }
 
+    /* Prevent iOS Safari focus-zoom and improve touch ergonomics */
+    @media (max-width: 768px), (pointer: coarse) {
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+      textarea,
+      select {
+        font-size: 16px !important;
+      }
+      .cry-hover-chip { opacity: 0.88; }
+      .ac-row:hover { padding-left: 14px; }
+      #customSecondsInput {
+        width: 72px !important;
+        min-height: 36px !important;
+        height: 36px !important;
+      }
+    }
+
     @media (max-width: 680px) {
-      .minimal-top-bar { grid-template-columns: auto 1fr auto; margin-bottom: 18px; }
-      .marquee-wordmark { font-size: 1.04rem; letter-spacing: 0.16em; padding-left: 0.16em; }
-      .marquee-spectrum-line { width: 92px; }
-      .icon-circle-btn { width: 38px; height: 38px; }
+      .app-shell {
+        padding: calc(14px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(44px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+      }
+      .minimal-top-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; margin-bottom: 16px; }
+      .top-bar-group { gap: 6px; flex-shrink: 0; }
+      .marquee-center { min-width: 0; }
+      .marquee-wordmark { font-size: 1rem; letter-spacing: 0.14em; padding-left: 0.14em; white-space: nowrap; }
+      .marquee-spectrum-line { width: 88px; }
+      .icon-circle-btn { width: 38px; height: 38px; flex-shrink: 0; }
+      .stage-hud-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
+      .hud-subtle-pill { height: 38px; padding: 0 11px; gap: 5px; font-size: 0.75rem; }
+      .guess-status-center { font-size: 0.82rem; white-space: normal; line-height: 1.2; }
+      .autocomplete-dropdown { max-height: min(42vh, 260px); }
+      .ac-row { min-height: 48px; padding: 9px 12px; }
+      .preset-sec-btn, #btnStartTimerRound, #btnCryPlay, #btnOstPlay, #btnOstStop { min-height: 36px !important; }
+      .mini-filter-pill { min-height: 36px; padding: 6px 12px; }
+      .lucky-guess-btn { min-height: 44px; }
+      .starter-pill-btn { min-height: 40px; }
+      .circle-close-btn { width: 40px; height: 40px; }
       .card-upper-split { grid-template-columns: 1fr; }
       .media-poster-box { width: 100%; height: 140px; }
       .bio-tiles-grid { grid-template-columns: repeat(2, 1fr); }
@@ -1522,7 +1590,33 @@
       .accents-grid-4 { grid-template-columns: repeat(2, 1fr); }
       .palette-grid-2x2, .font-grid-2x2 { grid-template-columns: 1fr; }
       .summary-top-row { flex-direction: column; text-align: center; }
-      .compact-footer-bar { border-radius: 16px; }
+      .modal-overlay {
+        padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+      }
+      .modal-dialog { padding: 18px 16px; border-radius: 18px; }
+      .settings-modal-title { font-size: 1.24rem; }
+      .studio-text-input { min-width: 0; width: 100%; min-height: 44px; }
+      .compact-footer-bar { border-radius: 16px; width: 100%; padding: 10px 14px; gap: 6px 10px; line-height: 1.5; }
+      .bottom-howto-link { padding: 6px 4px; margin: -6px -4px; }
+    }
+
+    @media (max-width: 440px) {
+      .minimal-top-bar { gap: 6px; }
+      .top-bar-group { gap: 5px; }
+      .icon-circle-btn { width: 36px; height: 36px; }
+      .marquee-wordmark { font-size: 0.88rem; letter-spacing: 0.08em; padding-left: 0.08em; }
+      .marquee-spectrum-line { width: 72px; }
+      .hud-subtle-pill { padding: 0 9px; font-size: 0.72rem; }
+      .guess-status-center { font-size: 0.76rem; }
+      .spotle-card { padding: 16px 13px 14px; border-radius: 16px; }
+      .welcome-mystery-card { padding: 22px 16px 20px; border-radius: 18px; }
+      .s-tile { padding: 6px 4px; }
+      .s-tile-val { font-size: 0.75rem; }
+      .clue-item-line { flex-direction: column; gap: 4px; }
+      .left-menu-drawer, .guide-drawer { max-width: min(92vw, 386px); }
+      .stats-4-grid { gap: 6px; }
+      .stat-box { padding: 10px 4px; min-width: 0; }
+      .stat-num { font-size: 1.08rem; }
     }
   </style>
 </head>
@@ -2266,11 +2360,150 @@
     })();
 
     /* ==========================================================================
+       3B. MOBILE KEYBOARD STABILITY & STABLE VIEWPORT HEIGHT LOCK
+       ========================================================================== */
+    const MobileViewportGuard = (() => {
+      let stableWidth = window.innerWidth;
+      let stableHeight = window.innerHeight;
+      let savedScrollY = 0;
+      let restorePending = false;
+      let userScrolledDuringFocus = false;
+      let restoreTimers = [];
+
+      function isEditableElement(el) {
+        if (!el || el === document.body || el === document.documentElement) return false;
+        if (el.isContentEditable) return true;
+        const tag = el.tagName;
+        if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+        if (tag === 'INPUT') {
+          const type = (el.type || 'text').toLowerCase();
+          return !['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'file', 'color'].includes(type);
+        }
+        return false;
+      }
+
+      function isTouchOrMobile() {
+        return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || window.innerWidth <= 768;
+      }
+
+      function applyStableVh(h) {
+        if (!h || h < 200) return;
+        stableHeight = h;
+        document.documentElement.style.setProperty('--stable-vh', `${h}px`);
+      }
+
+      function clearRestoreTimers() {
+        restoreTimers.forEach(id => clearTimeout(id));
+        restoreTimers = [];
+      }
+
+      function clampScrollY(y) {
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        return Math.max(0, Math.min(y, maxScroll));
+      }
+
+      function settleScrollPosition() {
+        if (isEditableElement(document.activeElement)) return;
+        const targetY = userScrolledDuringFocus ? clampScrollY(window.scrollY) : clampScrollY(savedScrollY);
+        if (window.scrollX !== 0 || Math.abs(window.scrollY - targetY) > 1) {
+          window.scrollTo(0, targetY);
+        }
+        restorePending = false;
+      }
+
+      function init() {
+        applyStableVh(window.innerHeight);
+
+        window.addEventListener('resize', () => {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const widthChanged = Math.abs(w - stableWidth) > 1;
+          if (widthChanged) {
+            stableWidth = w;
+            applyStableVh(h);
+          } else if (!isEditableElement(document.activeElement)) {
+            if (!isTouchOrMobile() || h > stableHeight) {
+              applyStableVh(h);
+            }
+          }
+        }, { passive: true });
+
+        window.addEventListener('orientationchange', () => {
+          setTimeout(() => {
+            stableWidth = window.innerWidth;
+            applyStableVh(window.innerHeight);
+          }, 180);
+        }, { passive: true });
+
+        window.addEventListener('touchmove', () => {
+          if (isEditableElement(document.activeElement)) userScrolledDuringFocus = true;
+        }, { passive: true });
+
+        window.addEventListener('wheel', () => {
+          if (isEditableElement(document.activeElement)) userScrolledDuringFocus = true;
+        }, { passive: true });
+
+        document.addEventListener('focusin', e => {
+          if (!isTouchOrMobile() || !isEditableElement(e.target)) return;
+          clearRestoreTimers();
+          if (!restorePending) {
+            savedScrollY = window.scrollY;
+          }
+          restorePending = true;
+          userScrolledDuringFocus = false;
+
+          const el = e.target;
+          const inOverlay = Boolean(el.closest('.modal-dialog, .left-menu-drawer, .guide-drawer'));
+          if (!inOverlay) {
+            const rect = el.getBoundingClientRect();
+            const alreadyVisibleTopHalf = rect.top >= 0 && rect.bottom <= stableHeight * 0.48;
+            if (alreadyVisibleTopHalf) {
+              restoreTimers.push(setTimeout(() => {
+                if (!userScrolledDuringFocus && document.activeElement === el && Math.abs(window.scrollY - savedScrollY) > 4) {
+                  window.scrollTo(0, savedScrollY);
+                }
+              }, 60));
+              restoreTimers.push(setTimeout(() => {
+                if (!userScrolledDuringFocus && document.activeElement === el && Math.abs(window.scrollY - savedScrollY) > 4) {
+                  window.scrollTo(0, savedScrollY);
+                }
+              }, 220));
+            }
+          }
+        }, true);
+
+        document.addEventListener('focusout', e => {
+          if (!isTouchOrMobile() || !isEditableElement(e.target)) return;
+          clearRestoreTimers();
+          restoreTimers.push(setTimeout(settleScrollPosition, 120));
+          restoreTimers.push(setTimeout(settleScrollPosition, 320));
+        }, true);
+
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', () => {
+            if (!isTouchOrMobile()) return;
+            if (!isEditableElement(document.activeElement) && restorePending) {
+              if (window.visualViewport.height >= stableHeight * 0.85) {
+                settleScrollPosition();
+              }
+            }
+          }, { passive: true });
+        }
+      }
+
+      return {
+        init,
+        isEditableFocused: () => isEditableElement(document.activeElement),
+        getStableHeight: () => stableHeight
+      };
+    })();
+
+    /* ==========================================================================
        4. LIGHTWEIGHT 60FPS INTERACTIVE PARTICLE CANVAS & VICTORY BURST
        ========================================================================== */
     const StageAnimator = (() => {
       let bgCanvas, bgCtx, fxCanvas, fxCtx;
-      let width = 0, height = 0;
+      let width = 0, height = 0, lastWidth = 0;
       let particles = [];
       let burstParticles = [];
       let pointer = { x: -9999, y: -9999 };
@@ -2283,7 +2516,7 @@
 
       function resize() {
         width = window.innerWidth;
-        height = window.innerHeight;
+        height = MobileViewportGuard.getStableHeight() || window.innerHeight;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         if (bgCanvas) {
           bgCanvas.width = width * dpr;
@@ -2405,9 +2638,18 @@
         fxCanvas = document.getElementById('fxBurstCanvas');
         if (bgCanvas) bgCtx = bgCanvas.getContext('2d');
         if (fxCanvas) fxCtx = fxCanvas.getContext('2d');
+        lastWidth = window.innerWidth;
         resize();
         createParticles();
-        window.addEventListener('resize', () => { resize(); createParticles(); });
+        window.addEventListener('resize', () => {
+          const newWidth = window.innerWidth;
+          const widthChanged = Math.abs(newWidth - lastWidth) > 1;
+          if (!widthChanged && MobileViewportGuard.isEditableFocused()) return;
+          if (!widthChanged && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+          lastWidth = newWidth;
+          resize();
+          if (widthChanged) createParticles();
+        }, { passive: true });
         window.addEventListener('mousemove', e => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
         window.addEventListener('mouseleave', () => { pointer.x = -9999; pointer.y = -9999; });
         requestAnimationFrame(tick);
@@ -3852,20 +4094,38 @@
           return `${cGen}${cReg}${cHab}${cStg}${cBst}${cAtk}${cSpe}`;
         }).join('\n');
 
-        const ta = document.createElement('textarea');
-        ta.value = `PokéSpotle — ${state.won ? `${state.guesses.length}/10` : 'X/10'}\n${rows}`;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('📋 Result grid copied!');
+        const shareText = `PokéSpotle — ${state.won ? `${state.guesses.length}/10` : 'X/10'}\n${rows}`;
+        copyTextSafely(shareText, '📋 Result grid copied!');
       });
+
+      function copyTextSafely(text, toastMsg) {
+        const fallbackCopy = () => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '0';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          ta.style.pointerEvents = 'none';
+          document.body.appendChild(ta);
+          try { ta.focus({ preventScroll: true }); } catch (_) {}
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          try { document.execCommand('copy'); } catch (_) {}
+          document.body.removeChild(ta);
+          showToast(toastMsg);
+        };
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(() => showToast(toastMsg)).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      }
 
       document.getElementById('btnCopyChallengeLink').addEventListener('click', () => {
         const inp = document.getElementById('challengeUrlOutput');
-        inp.select();
-        document.execCommand('copy');
-        showToast('📋 Challenge link copied!');
+        copyTextSafely(inp.value, '📋 Challenge link copied!');
       });
 
       document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close'))));
@@ -3874,6 +4134,7 @@
 
     // ZERO-DELAY BOOTSTRAP: Interactive UI renders instantaneously on DOMContentLoaded
     document.addEventListener('DOMContentLoaded', () => {
+      MobileViewportGuard.init();
       StageAnimator.init();
       applyThemePrefs();
       bindEvents();
