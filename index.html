@@ -1932,16 +1932,16 @@ body {
       <div class="settings-box-panel">
         <div class="settings-box-top">
           <div style="font-weight: 800; font-size: 0.81rem; color: var(--accent); letter-spacing: 0.04em;">GOOGLE SEARCH AI CLUES (GEMINI)</div>
-          <span class="status-pill-green" id="geminiKeyStatusBadge">PokéAPI + Workspace AI Active</span>
+          <span class="status-pill-green" id="geminiKeyStatusBadge">Optional (Add Key)</span>
         </div>
         <p style="font-size: 0.77rem; color: var(--text-secondary); margin-top: 5px;">
           Optional: Paste your Google AI Studio key if hosting outside this workspace to enable live Google Search Pokédex clues &amp; Gen 4–9 habitat grounding.
         </p>
-        <div class="key-input-row">
-          <input type="password" id="inputGeminiKeyOverride" class="studio-text-input" placeholder="Optional: Paste Google AI Studio API key (AIza...)..." />
-          <button class="studio-pill-btn accent-solid" id="btnSaveGeminiOverride">Save Key</button>
-          <button class="studio-pill-btn" id="btnResetGeminiOverride">Clear Key</button>
-        </div>
+        <form class="key-input-row" onsubmit="return false;">
+          <input type="password" id="inputGeminiKeyOverride" class="studio-text-input" placeholder="Optional: Paste Google AI Studio API key (AIza...)..." autocomplete="off" />
+          <button type="button" class="studio-pill-btn accent-solid" id="btnSaveGeminiOverride">Save Key</button>
+          <button type="button" class="studio-pill-btn" id="btnResetGeminiOverride">Clear Key</button>
+        </form>
       </div>
     </div>
   </div>
@@ -2332,7 +2332,7 @@ body {
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!ctx) ctx = new AudioCtx();
-          if (ctx.state === 'suspended') ctx.resume();
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
           return ctx;
         } catch (_) { return null; }
       }
@@ -2717,8 +2717,9 @@ body {
        ========================================================================== */
     const GoogleSearchVerifier = (() => {
       async function callGeminiWithSearch(prompt, maxRetries = 3) {
-        const apiKey = Prefs.geminiKeyOverride || '';
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+        const apiKey = (Prefs.geminiKeyOverride || '').trim();
+        if (!apiKey) return null;
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
         let delay = 1000;
 
         for (let attempt = 0; attempt < maxRetries; attempt++) {
@@ -2759,7 +2760,7 @@ body {
       }
 
       async function enrichHabitatInBackground(entity) {
-        if (!entity || !entity.habitatNeedsAi || AiEnrichedSet.has(entity.dex)) return null;
+        if (!entity || !entity.habitatNeedsAi || !(Prefs.geminiKeyOverride || '').trim() || AiEnrichedSet.has(entity.dex)) return null;
         AiEnrichedSet.add(entity.dex);
         const prompt = `Using Google Search, determine the best classic Pokémon habitat category for "${entity.title}" (National Dex #${entity.dex}). Reply with ONLY valid JSON (no markdown fences): {"habitat": "one of: Grassland, Forest, Water's Edge, Sea, Cave, Mountain, Rough Terrain, Urban, Rare"}`;
         const raw = await callGeminiWithSearch(prompt, 2);
@@ -2929,10 +2930,15 @@ body {
       if (Array.isArray(sData?.flavor_text_entries)) {
         const entry = sData.flavor_text_entries.find(f => f.language?.name === 'en');
         if (entry?.flavor_text) {
-          const escaped = titleName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          englishFlavor = entry.flavor_text
-            .replace(/[\n\f\r]+/g, ' ')
-            .replace(new RegExp(escaped, 'gi'), 'this Pokémon');
+          const officialEnName = sData?.names?.find(n => n.language?.name === 'en')?.name || '';
+          const speciesDisplay = sData?.name ? formatPokeSlug(sData.name) : '';
+          const redactTargets = Array.from(new Set([officialEnName, titleName, speciesDisplay, sData?.name || ''].filter(Boolean)))
+            .sort((a, b) => b.length - a.length);
+          englishFlavor = entry.flavor_text.replace(/[\n\f\r]+/g, ' ');
+          for (const nameStr of redactTargets) {
+            const escaped = nameStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            englishFlavor = englishFlavor.replace(new RegExp(escaped, 'gi'), 'this Pokémon');
+          }
         }
       }
 
@@ -2940,6 +2946,7 @@ body {
         id: `poke_${dex}`,
         dex,
         title: titleName,
+        speciesSlug: normalizeStr(sData?.name || pData.name),
         gen: genInfo.gen,
         region: genInfo.region,
         habitat: resolvedHabitat,
@@ -2958,6 +2965,7 @@ body {
         notableMoves: moveInfo.notableMoves,
         allMoves: moveInfo.allMoves,
         cryUrl: pData.cries?.latest || pData.cries?.legacy || `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${dex}.ogg`,
+        cryLegacyUrl: pData.cries?.legacy || '',
         riddle: englishFlavor || 'A distinctive creature cataloged in the National Pokédex.',
         notes: synthNotesFromDex(dex)
       };
@@ -2994,8 +3002,8 @@ body {
           .catch(() => {});
       }
 
-      // 2. Gen 4–9 Habitat grounding via Google Search AI (non-blocking)
-      if (entity.habitatNeedsAi && !AiEnrichedSet.has(entity.dex)) {
+      // 2. Gen 4–9 Habitat grounding via Google Search AI (non-blocking, only when key is configured)
+      if (entity.habitatNeedsAi && (Prefs.geminiKeyOverride || '').trim() && !AiEnrichedSet.has(entity.dex)) {
         GoogleSearchVerifier.enrichHabitatInBackground(entity).then(updatedHabitat => {
           if (updatedHabitat) patchVisibleCardsInPlace();
         });
@@ -3050,25 +3058,86 @@ body {
     }
 
     /* ==========================================================================
-       8. AUDIO PLAYER (OFFICIAL POKÉAPI .OGG CRIES + 12s MELODIC SYNTH)
+       8. AUDIO PLAYER (CROSS-BROWSER POKÉMON CRIES + 12s MELODIC SYNTH)
        ========================================================================== */
+    const FORM_SPECIES_SLUGS = {
+      386: 'deoxys', 413: 'wormadam', 487: 'giratina', 492: 'shaymin', 550: 'basculin',
+      555: 'darmanitan', 592: 'frillish', 593: 'jellicent', 641: 'tornadus', 642: 'thundurus',
+      645: 'landorus', 647: 'keldeo', 648: 'meloetta', 668: 'pyroar', 678: 'meowstic',
+      681: 'aegislash', 710: 'pumpkaboo', 711: 'gourgeist', 718: 'zygarde', 741: 'oricorio',
+      745: 'lycanroc', 746: 'wishiwashi', 774: 'minior', 778: 'mimikyu', 849: 'toxtricity',
+      875: 'eiscue', 876: 'indeedee', 877: 'morpeko', 892: 'urshifu', 902: 'basculegion',
+      905: 'enamorus', 916: 'oinkologne', 925: 'maushold', 931: 'squawkabilly', 964: 'palafin',
+      978: 'tatsugiri', 982: 'dudunsparce'
+    };
+
     const OstAudio = (() => {
-      let ctx = null, timerIds = [], activeCry = null;
-      function stop() {
-        timerIds.forEach(id => clearTimeout(id));
-        timerIds = [];
-        if (activeCry) { activeCry.pause(); activeCry = null; }
+      let ctx = null, timerIds = [], activeCry = null, activeThemeNodes = [], playSeq = 0;
+
+      const supportsOggVorbis = (() => {
+        try {
+          const probe = document.createElement('audio');
+          const res = probe.canPlayType ? probe.canPlayType('audio/ogg; codecs="vorbis"') : '';
+          return Boolean(res && res !== 'no');
+        } catch (_) {
+          return false;
+        }
+      })();
+
+      function clearThemeNodes() {
+        for (const node of activeThemeNodes) {
+          try { if (typeof node.stop === 'function') node.stop(); } catch (_) {}
+          try { node.disconnect(); } catch (_) {}
+        }
+        activeThemeNodes = [];
+      }
+
+      function clearActiveCry() {
+        if (!activeCry) return;
+        const a = activeCry;
+        activeCry = null;
+        a.onended = null;
+        a.onerror = null;
+        try { a.pause(); a.src = ''; } catch (_) {}
+      }
+
+      function resetBannerUi() {
         document.getElementById('ostEqBars')?.classList.remove('playing');
         const lbl = document.getElementById('ostStatusLabel');
         if (lbl) lbl.textContent = 'Mystery Audio Clue — Pokémon Cry & 12s Synth';
       }
+
+      function stop() {
+        playSeq++;
+        timerIds.forEach(id => clearTimeout(id));
+        timerIds = [];
+        clearThemeNodes();
+        clearActiveCry();
+        resetBannerUi();
+      }
+
+      function buildCryCandidates(entity) {
+        const dex = Number(entity.dex);
+        const latestOgg = entity.cryUrl || (dex ? `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${dex}.ogg` : '');
+        const legacyOgg = entity.cryLegacyUrl || (dex && dex <= 649 ? `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/legacy/${dex}.ogg` : '');
+        const slug = entity.speciesSlug || FORM_SPECIES_SLUGS[dex] || normalizeStr(entity.title);
+        const mp3Url = slug ? `https://play.pokemonshowdown.com/audio/cries/${slug}.mp3` : '';
+
+        // Safari / iOS cannot natively decode Ogg Vorbis; prefer universal MP3 there and use MP3 as fallback elsewhere
+        const ordered = supportsOggVorbis
+          ? [latestOgg, mp3Url, legacyOgg]
+          : [mp3Url, latestOgg, legacyOgg];
+        return Array.from(new Set(ordered.filter(Boolean)));
+      }
+
       function playTheme(notes) {
         stop();
+        const mySeq = playSeq;
         const seq = Array.isArray(notes) && notes.length ? notes : [261.63, 329.63, 392.0, 523.25];
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!ctx) ctx = new AudioCtx();
-          if (ctx.state === 'suspended') ctx.resume();
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
           document.getElementById('ostEqBars')?.classList.add('playing');
           const lbl = document.getElementById('ostStatusLabel');
           if (lbl) lbl.textContent = 'Playing 12s Melodic Theme...';
@@ -3084,39 +3153,84 @@ body {
             gain.gain.exponentialRampToValueAtTime(0.001, startTime + stepSec * 0.92);
             osc.connect(gain); gain.connect(ctx.destination);
             osc.start(startTime); osc.stop(startTime + stepSec);
+            activeThemeNodes.push(osc, gain);
           }
-          timerIds.push(setTimeout(stop, totalSteps * stepSec * 1000 + 150));
+          timerIds.push(setTimeout(() => {
+            if (playSeq === mySeq) stop();
+          }, totalSteps * stepSec * 1000 + 150));
         } catch (_) { showToast('Audio playback blocked by browser.'); }
       }
+
       function playCry(entity, isBanner = false) {
         if (!entity) return;
-        if (isBanner) stop();
-        const cryUrl = entity.cryUrl || `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${entity.dex}.ogg`;
-        try {
-          const audio = new Audio(cryUrl);
-          audio.volume = 0.52;
+        stop();
+        const mySeq = playSeq;
+        const candidates = buildCryCandidates(entity);
+
+        const triggerFinalFallback = () => {
+          if (playSeq !== mySeq) return;
           if (isBanner) {
-            activeCry = audio;
-            document.getElementById('ostEqBars')?.classList.add('playing');
-            const lbl = document.getElementById('ostStatusLabel');
-            if (lbl) lbl.textContent = 'Playing Official PokéAPI Cry...';
-            audio.onended = () => stop();
+            playTheme(entity.notes);
+          } else {
+            UiSfx.clue();
           }
-          audio.onerror = () => {
-            if (isBanner) {
-              stop();
-              playTheme(entity.notes);
-            } else {
-              UiSfx.clue();
-            }
-          };
-          audio.play().catch(() => {
-            if (isBanner) { stop(); playTheme(entity.notes); }
-          });
-        } catch (_) {
-          if (isBanner) playTheme(entity.notes);
+        };
+
+        if (!candidates.length) {
+          triggerFinalFallback();
+          return;
         }
+
+        if (isBanner) {
+          document.getElementById('ostEqBars')?.classList.add('playing');
+          const lbl = document.getElementById('ostStatusLabel');
+          if (lbl) lbl.textContent = 'Playing Official Pokémon Cry...';
+        }
+
+        const tryIndex = (idx) => {
+          if (playSeq !== mySeq) return;
+          if (idx >= candidates.length) {
+            triggerFinalFallback();
+            return;
+          }
+
+          let failed = false;
+          const handleFailure = (err) => {
+            if (failed || playSeq !== mySeq) return;
+            failed = true;
+            clearActiveCry();
+            // Do not keep cycling URLs if browser autoplay policy blocked playback
+            if (err && err.name === 'NotAllowedError') {
+              if (isBanner) resetBannerUi();
+              showToast('Tap again to allow audio playback.');
+              return;
+            }
+            tryIndex(idx + 1);
+          };
+
+          try {
+            const audio = new Audio(candidates[idx]);
+            audio.preload = 'auto';
+            audio.volume = 0.52;
+            activeCry = audio;
+            audio.onended = () => {
+              if (playSeq !== mySeq) return;
+              clearActiveCry();
+              if (isBanner) resetBannerUi();
+            };
+            audio.onerror = () => handleFailure();
+            const playPromise = audio.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch(err => handleFailure(err));
+            }
+          } catch (err) {
+            handleFailure(err);
+          }
+        };
+
+        tryIndex(0);
       }
+
       return { playTheme, playCry, stop };
     })();
 
@@ -3209,8 +3323,11 @@ body {
       }, 1000);
     }
 
+    function getStandardHintsCount() {
+      return state.revealedHints.filter(h => !String(h.id).startsWith('ai_')).length;
+    }
     function canTriggerHint() {
-      if (state.gameOver || state.guesses.length < 2 || state.revealedHints.length >= MAX_HINTS) return false;
+      if (state.gameOver || state.guesses.length < 2 || getStandardHintsCount() >= MAX_HINTS) return false;
       return state.lastHintGuessCount !== state.guesses.length;
     }
     function canTriggerOst() { return !state.gameOver && state.guesses.length >= (AUDIO_CLUE_UNLOCK_AT - 1); }
@@ -3270,6 +3387,7 @@ body {
         return;
       }
 
+      const mySeq = state.roundSeq;
       state.isSubmitting = true;
       const inp = document.getElementById('mainSearchInput');
       const prevPlaceholder = inp.placeholder;
@@ -3283,6 +3401,8 @@ body {
           state.target ? Promise.resolve(state.target) : state.targetPromise,
           fetchPokemonFast(dex)
         ]);
+
+        if (state.roundSeq !== mySeq || state.gameOver) return;
 
         if (!targetObj || !guessObj) {
           showToast('Could not reach PokéAPI. Try again!');
@@ -3320,12 +3440,15 @@ body {
     }
 
     async function finishRound(won, customReason = null) {
-      if (!state.target && state.targetPromise) {
-        state.target = await state.targetPromise;
-      }
+      if (state.gameOver) return;
+      const mySeq = state.roundSeq;
       state.gameOver = true;
       state.won = won;
       stopTimer();
+      if (!state.target && state.targetPromise) {
+        state.target = await state.targetPromise;
+        if (state.roundSeq !== mySeq) return;
+      }
       state.stats.played++;
       if (won) {
         state.stats.won++;
@@ -3583,7 +3706,7 @@ body {
           : `Guess <span class="accent-num">${currentGuessNum}</span> of 10`;
 
       document.getElementById('btnHintTrigger').disabled = state.gameOver;
-      document.getElementById('hintBtnLabel').textContent = `Hints (${state.revealedHints.length}/${MAX_HINTS})`;
+      document.getElementById('hintBtnLabel').textContent = `Hints (${getStandardHintsCount()}/${MAX_HINTS})`;
       document.getElementById('ostPlayerPanel').classList.toggle('active', state.ostUnlocked && !state.gameOver);
 
       // Give Up button seamlessly becomes "🎲 New Round" once the round ends
@@ -3712,7 +3835,7 @@ body {
           ${barcodeHtml}
           <div class="summary-top-row">
             <button type="button" class="summary-art-btn" id="summaryArtCryBtn" style="--type-glow: ${typeGlow};" title="Click to hear ${t.title}'s cry">
-              <img src="${artUrl}" alt="${t.title}" onerror="this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${t.dex}.png'" />
+              <img src="${artUrl}" alt="${t.title}" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${t.dex}.png'" />
               <span class="cry-hover-chip" aria-hidden="true">🔊</span>
             </button>
             <div style="flex: 1; min-width: 0;">
@@ -3792,7 +3915,7 @@ body {
         document.getElementById('inputGeminiKeyOverride').value = Prefs.geminiKeyOverride;
         document.getElementById('geminiKeyStatusBadge').textContent = 'Custom Gemini Key Active';
       } else {
-        document.getElementById('geminiKeyStatusBadge').textContent = 'PokéAPI + Workspace AI Active';
+        document.getElementById('geminiKeyStatusBadge').textContent = 'Optional (Add Key)';
       }
 
       document.querySelectorAll('[data-palette-opt]').forEach(el => el.classList.toggle('active', el.getAttribute('data-palette-opt') === Prefs.palette));
@@ -3824,6 +3947,8 @@ body {
         UiSfx.click();
         state.playMode = e.target.value;
         if (state.playMode === 'challenge') {
+          stopTimer();
+          document.getElementById('timerBarPanel').classList.remove('active');
           document.getElementById('leftDrawerBackdrop').classList.remove('open');
           openChallengeBuilder();
           return;
