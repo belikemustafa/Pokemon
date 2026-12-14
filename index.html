@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=overlays-content" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>PokéSpotle — Pokédex &amp; Creature Guessing Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -431,7 +432,7 @@
       font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.18s var(--ease-spring);
+      transition: border-color 0.18s var(--ease-spring), color 0.18s var(--ease-spring), background-color 0.18s var(--ease-spring), transform 0.18s var(--ease-spring);
       white-space: nowrap;
     }
     .hud-subtle-pill:hover:not(:disabled) {
@@ -744,7 +745,7 @@
       font-weight: 700;
       text-transform: capitalize;
       cursor: pointer;
-      transition: all 0.18s var(--ease-spring);
+      transition: border-color 0.18s var(--ease-spring), background-color 0.18s var(--ease-spring), transform 0.18s var(--ease-spring), box-shadow 0.18s var(--ease-spring);
     }
     .starter-pill-btn:hover:not(:disabled) {
       border-color: var(--accent-border);
@@ -1253,7 +1254,7 @@
       font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.18s var(--ease-spring);
+      transition: border-color 0.18s var(--ease-spring), background-color 0.18s var(--ease-spring), transform 0.18s var(--ease-spring), filter 0.18s ease;
     }
     .studio-pill-btn:hover { border-color: var(--accent); background: var(--bg-card-elevated); transform: translateY(-1px); }
     .studio-pill-btn.accent-solid {
@@ -1289,7 +1290,7 @@
       font-size: 0.73rem;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
     }
     .mini-filter-pill:hover { border-color: var(--accent-border); color: var(--text-primary); }
     .mini-filter-pill.active { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
@@ -1316,7 +1317,7 @@
       text-decoration: none;
       font-size: 0.74rem;
       font-weight: 700;
-      transition: all 0.18s ease;
+      transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
     }
     .hub-portal-chip.wide { grid-column: 1 / -1; }
     .hub-portal-chip:hover {
@@ -1391,7 +1392,7 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: all 0.18s ease;
+      transition: border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
     }
     .circle-close-btn:hover { border-color: var(--accent); color: var(--accent); transform: rotate(90deg); }
 
@@ -1399,7 +1400,7 @@
     .settings-sec-label:first-of-type { margin-top: 0; }
 
     .palette-grid-2x2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .palette-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--bg-card); border: 1.5px solid var(--border-subtle); color: var(--text-primary); text-align: left; cursor: pointer; transition: all 0.16s ease; }
+    .palette-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--bg-card); border: 1.5px solid var(--border-subtle); color: var(--text-primary); text-align: left; cursor: pointer; transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease; }
     .palette-card:hover { border-color: var(--border-strong); transform: translateY(-1px); }
     .palette-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
     .palette-swatch-box { width: 34px; height: 34px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.16); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -1408,13 +1409,13 @@
     .palette-desc { font-size: 0.73rem; color: var(--text-secondary); }
 
     .accents-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
-    .accent-pill-card { display: flex; align-items: center; gap: 9px; padding: 11px 12px; border-radius: 12px; background: var(--bg-card); border: 1.5px solid var(--border-subtle); color: var(--text-primary); font-family: var(--font-body); font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: all 0.16s ease; }
+    .accent-pill-card { display: flex; align-items: center; gap: 9px; padding: 11px 12px; border-radius: 12px; background: var(--bg-card); border: 1.5px solid var(--border-subtle); color: var(--text-primary); font-family: var(--font-body); font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease; }
     .accent-pill-card:hover { border-color: var(--border-strong); transform: translateY(-1px); }
     .accent-pill-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
     .accent-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
 
     .font-grid-2x2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .font-card { padding: 13px 15px; border-radius: 14px; background: var(--bg-card); border: 1.5px solid var(--border-subtle); color: var(--text-primary); text-align: left; cursor: pointer; transition: all 0.16s ease; }
+    .font-card { padding: 13px 15px; border-radius: 14px; background: var(--bg-card); border: 1.5px solid var(--border-subtle); color: var(--text-primary); text-align: left; cursor: pointer; transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease; }
     .font-card:hover { border-color: var(--border-strong); transform: translateY(-1px); }
     .font-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
     .font-card-sample { font-size: 1.02rem; font-weight: 800; margin-bottom: 3px; }
@@ -1450,7 +1451,7 @@
       border: 1px solid var(--border-subtle);
       margin-bottom: 9px;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
     }
     .hint-choice-row:hover:not(.used) { border-color: var(--accent); background: var(--bg-card-elevated); transform: translateX(2px); }
     .hint-choice-row.used { opacity: 0.5; cursor: not-allowed; }
@@ -1622,15 +1623,58 @@
 html {
   overflow-x: clip;
   overscroll-behavior-y: none;
+  scroll-padding-top: 80px;
 }
 body {
   overflow-x: clip;
   overflow-y: visible;
   overscroll-behavior-y: auto;
 }
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 9999;
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  background: var(--accent, #cbd5e1);
+  color: var(--accent-contrast, #0b0f19);
+  font-weight: 700;
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+.skip-link:focus {
+  top: max(0.75rem, env(safe-area-inset-top, 0px));
+}
+
+:is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent, #cbd5e1);
+  outline-offset: 2px;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .hud-subtle-pill:hover:not(:disabled),
+  .starter-pill-btn:hover:not(:disabled),
+  .studio-pill-btn:hover,
+  .hub-portal-chip:hover,
+  .palette-card:hover,
+  .accent-pill-card:hover,
+  .font-card:hover {
+    transform: none;
+  }
+}
+
+.hud-subtle-pill:active:not(:disabled),
+.starter-pill-btn:active:not(:disabled),
+.studio-pill-btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
 </style>
 </head>
 <body class="cinema-glow" data-palette="abyssal" data-accent="silver" data-font="marquee">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
   <!-- Atmospheric Layered Backdrop -->
   <div class="ambient-stage-layers" aria-hidden="true">
     <canvas id="bgParticleCanvas"></canvas>
@@ -1644,7 +1688,7 @@ body {
   </div>
   <canvas id="fxBurstCanvas" aria-hidden="true"></canvas>
 
-  <div class="app-shell">
+  <div class="app-shell" id="main-content" tabindex="-1">
     <!-- Minimalist Top Header -->
     <nav class="minimal-top-bar" aria-label="PokéSpotle Navigation">
       <div class="top-bar-group left">
@@ -1937,7 +1981,7 @@ body {
         <p style="font-size: 0.77rem; color: var(--text-secondary); margin-top: 5px;">
           Optional: Paste your Google AI Studio key if hosting outside this workspace to enable live Google Search Pokédex clues &amp; Gen 4–9 habitat grounding.
         </p>
-        <form class="key-input-row" onsubmit="return false;">
+        <form class="key-input-row" id="geminiKeyForm">
           <input type="password" id="inputGeminiKeyOverride" class="studio-text-input" placeholder="Optional: Paste Google AI Studio API key (AIza...)..." autocomplete="off" />
           <button type="button" class="studio-pill-btn accent-solid" id="btnSaveGeminiOverride">Save Key</button>
           <button type="button" class="studio-pill-btn" id="btnResetGeminiOverride">Clear Key</button>
@@ -2052,6 +2096,29 @@ body {
        ========================================================================== */
     const MAX_GUESSES = 10;
     const MAX_HINTS = 3;
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Capture-phase image error fallback delegation (eliminates inline onerror handlers)
+    document.addEventListener('error', (e) => {
+      const img = e.target;
+      if (!img || img.tagName !== 'IMG') return;
+      if (img.dataset.fallbackSrc && img.dataset.fallbackUsed !== '1') {
+        img.dataset.fallbackUsed = '1';
+        img.src = img.dataset.fallbackSrc;
+      } else if (img.dataset.hideOnError === '1') {
+        img.style.display = 'none';
+      } else if (img.dataset.visHideOnError === '1') {
+        img.style.visibility = 'hidden';
+      }
+    }, true);
     const AUDIO_CLUE_UNLOCK_AT = 5;
     const MAX_CACHE_ENTRIES = 180;
 
@@ -3498,12 +3565,15 @@ body {
         }
       }
 
-      wrap.innerHTML = picks.map(p => `
-        <button class="starter-pill-btn" data-starter-dex="${p.dex}" title="Guess ${p.title}">
-          <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${p.dex}.png" alt="${p.title}" loading="lazy" onerror="this.style.display='none'" />
-          <span>${p.title}</span>
-        </button>
-      `).join('');
+      wrap.innerHTML = picks.map(p => {
+        const safeDex = Number(p.dex) || 0;
+        const safeTitle = escapeHtml(p.title);
+        return `
+        <button class="starter-pill-btn" data-starter-dex="${safeDex}" title="Guess ${safeTitle}">
+          <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${safeDex}.png" alt="${safeTitle}" loading="lazy" referrerpolicy="no-referrer" data-hide-on-error="1" />
+          <span>${safeTitle}</span>
+        </button>`;
+      }).join('');
 
       wrap.querySelectorAll('[data-starter-dex]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -3565,19 +3635,22 @@ body {
       const typeGlow        = getPrimaryTypeGlow(item);
       const artUrl          = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${item.dex}.png`;
 
+      const safeItemDex = Number(item.dex) || 0;
+      const safeItemTitle = escapeHtml(item.title);
+      const fallbackSprite = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${safeItemDex}.png`;
       card.innerHTML = `
         ${barcodeHtml}
         <div class="card-upper-split">
-          <button type="button" class="media-poster-box" style="--type-glow: ${typeGlow};" title="Click to play ${item.title}'s cry" aria-label="Play ${item.title} cry">
-            <img src="${artUrl}" alt="${item.title}" loading="lazy" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${item.dex}.png'" />
+          <button type="button" class="media-poster-box" style="--type-glow: ${typeGlow};" title="Click to play ${safeItemTitle}'s cry" aria-label="Play ${safeItemTitle} cry">
+            <img src="${artUrl}" alt="${safeItemTitle}" loading="lazy" referrerpolicy="no-referrer" data-fallback-src="${fallbackSprite}" />
             <span class="cry-hover-chip" aria-hidden="true">🔊</span>
           </button>
 
           <div class="card-right-main">
             <div class="card-title-header">
               <div class="card-title-left">
-                <div class="card-entity-title">${item.title}</div>
-                <span class="dex-header-chip ${dexCmp.cls}">#${item.dex}${dexCmp.arrow}</span>
+                <div class="card-entity-title">${safeItemTitle}</div>
+                <span class="dex-header-chip ${dexCmp.cls}">#${safeItemDex}${dexCmp.arrow}</span>
                 ${isSameEvoFamily ? '<span class="evo-family-pill">🧬 Same Evo Family!</span>' : ''}
               </div>
               <div class="genre-pills-row">${genrePillsHtml}</div>
@@ -3585,10 +3658,10 @@ body {
 
             <!-- 6 Bio & Ecology Tiles -->
             <div class="bio-tiles-grid">
-              <div class="s-tile ${genCmp.cls}" style="animation-delay: 0.03s"><div class="s-tile-lbl">Gen</div><div class="s-tile-val">Gen ${item.gen}${genCmp.arrow}</div></div>
-              <div class="s-tile ${regExact ? 'exact' : ''}" style="animation-delay: 0.06s"><div class="s-tile-lbl">Region</div><div class="s-tile-val">${item.region}</div></div>
-              <div class="s-tile ${habExact ? 'exact' : ''}" data-tile-role="habitat" style="animation-delay: 0.09s"><div class="s-tile-lbl">Habitat</div><div class="s-tile-val">${item.habitat || 'Unknown'}</div></div>
-              <div class="s-tile ${stageExact ? 'exact' : ''}" data-tile-role="stage" style="animation-delay: 0.12s"><div class="s-tile-lbl">Stage</div><div class="s-tile-val">${item.stage}</div></div>
+              <div class="s-tile ${genCmp.cls}" style="animation-delay: 0.03s"><div class="s-tile-lbl">Gen</div><div class="s-tile-val">Gen ${Number(item.gen) || '?'}${genCmp.arrow}</div></div>
+              <div class="s-tile ${regExact ? 'exact' : ''}" style="animation-delay: 0.06s"><div class="s-tile-lbl">Region</div><div class="s-tile-val">${escapeHtml(item.region)}</div></div>
+              <div class="s-tile ${habExact ? 'exact' : ''}" data-tile-role="habitat" style="animation-delay: 0.09s"><div class="s-tile-lbl">Habitat</div><div class="s-tile-val">${escapeHtml(item.habitat || 'Unknown')}</div></div>
+              <div class="s-tile ${stageExact ? 'exact' : ''}" data-tile-role="stage" style="animation-delay: 0.12s"><div class="s-tile-lbl">Stage</div><div class="s-tile-val">${escapeHtml(item.stage)}</div></div>
               <div class="s-tile ${heightCmp.cls}" style="animation-delay: 0.15s"><div class="s-tile-lbl">Height</div><div class="s-tile-val">${Number(item.height).toFixed(1)} m${heightCmp.arrow}</div></div>
               <div class="s-tile ${weightCmp.cls}" style="animation-delay: 0.18s"><div class="s-tile-lbl">Weight</div><div class="s-tile-val">${Number(item.weight).toFixed(1)} kg${weightCmp.arrow}</div></div>
             </div>
@@ -3726,7 +3799,7 @@ body {
       const cluesBanner = document.getElementById('revealedCluesBanner');
       if (state.revealedHints.length > 0) {
         cluesBanner.classList.add('active');
-        cluesBanner.innerHTML = state.revealedHints.map(h => `<div class="clue-item-line"><span class="clue-item-tag">${h.title}</span><span>${h.value}</span></div>`).join('');
+        cluesBanner.innerHTML = state.revealedHints.map(h => `<div class="clue-item-line"><span class="clue-item-tag">${escapeHtml(h.title)}</span><span>${escapeHtml(h.value)}</span></div>`).join('');
       } else {
         cluesBanner.classList.remove('active');
         cluesBanner.innerHTML = '';
@@ -3784,16 +3857,18 @@ body {
       if (!state.searchResults.length) { dd.classList.remove('open'); dd.innerHTML = ''; return; }
       dd.innerHTML = state.searchResults.map((item, idx) => {
         const genInfo = getGenInfoFromDex(item.dex);
-        const spriteUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${item.dex}.png`;
+        const safeDex = Number(item.dex) || 0;
+        const safeTitle = escapeHtml(item.title);
+        const spriteUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${safeDex}.png`;
         return `<div class="ac-row ${idx === state.highlightedIndex ? 'highlighted' : ''}" data-ac-idx="${idx}" role="option">
           <div class="ac-row-left">
-            <img class="ac-mini-sprite" src="${spriteUrl}" alt="${item.title}" loading="lazy" onerror="this.style.visibility='hidden'" />
+            <img class="ac-mini-sprite" src="${spriteUrl}" alt="${safeTitle}" loading="lazy" referrerpolicy="no-referrer" data-vis-hide-on-error="1" />
             <div>
-              <div class="ac-row-title">${item.title}</div>
-              <div class="ac-row-sub">Gen ${genInfo.gen} · ${genInfo.region}</div>
+              <div class="ac-row-title">${safeTitle}</div>
+              <div class="ac-row-sub">Gen ${genInfo.gen} · ${escapeHtml(genInfo.region)}</div>
             </div>
           </div>
-          <span class="ac-row-dex">#${item.dex}</span>
+          <span class="ac-row-dex">#${safeDex}</span>
         </div>`;
       }).join('');
       dd.classList.add('open');
@@ -3830,25 +3905,28 @@ body {
       const barcodeHtml = buildCinePaletteBarcodeHtml(t);
       const typeGlow = getPrimaryTypeGlow(t);
 
+      const safeTargetDex = Number(t.dex) || 0;
+      const safeTargetTitle = escapeHtml(t.title);
+      const fallbackTargetSprite = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${safeTargetDex}.png`;
       document.getElementById('summaryRevealCard').innerHTML = `
         <div class="summary-showcase">
           ${barcodeHtml}
           <div class="summary-top-row">
-            <button type="button" class="summary-art-btn" id="summaryArtCryBtn" style="--type-glow: ${typeGlow};" title="Click to hear ${t.title}'s cry">
-              <img src="${artUrl}" alt="${t.title}" onerror="this.onerror=null;this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${t.dex}.png'" />
+            <button type="button" class="summary-art-btn" id="summaryArtCryBtn" style="--type-glow: ${typeGlow};" title="Click to hear ${safeTargetTitle}'s cry">
+              <img src="${artUrl}" alt="${safeTargetTitle}" referrerpolicy="no-referrer" data-fallback-src="${fallbackTargetSprite}" />
               <span class="cry-hover-chip" aria-hidden="true">🔊</span>
             </button>
             <div style="flex: 1; min-width: 0;">
               <div style="font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px;">MYSTERY POKÉMON</div>
-              <div style="font-size: 1.42rem; font-weight: 800; margin-bottom: 5px; text-transform: capitalize;">${t.title} <span style="font-size: 0.9rem; color: var(--text-secondary);">#${t.dex}</span></div>
+              <div style="font-size: 1.42rem; font-weight: 800; margin-bottom: 5px; text-transform: capitalize;">${safeTargetTitle} <span style="font-size: 0.9rem; color: var(--text-secondary);">#${safeTargetDex}</span></div>
               <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 4px;">
-                Gen ${t.gen} (${t.region}) · Habitat: <strong>${t.habitat}</strong> · ${t.genres.join(' / ')} · ${t.stage}
+                Gen ${Number(t.gen) || '?'} (${escapeHtml(t.region)}) · Habitat: <strong>${escapeHtml(t.habitat)}</strong> · ${escapeHtml((t.genres || []).join(' / '))} · ${escapeHtml(t.stage)}
               </div>
               <div style="font-size: 0.79rem; color: var(--text-secondary); margin-bottom: 5px;">
                 Height: <strong>${Number(t.height).toFixed(1)} m</strong> · Weight: <strong>${Number(t.weight).toFixed(1)} kg</strong>
               </div>
               <div style="font-size: 0.77rem; color: var(--accent); font-weight: 700;">
-                Moves: ${(t.notableMoves || []).join(' · ')}
+                Moves: ${escapeHtml((t.notableMoves || []).join(' · '))}
               </div>
             </div>
           </div>
@@ -4258,6 +4336,7 @@ body {
         }
       }
 
+      document.getElementById('geminiKeyForm')?.addEventListener('submit', (e) => e.preventDefault());
       document.getElementById('btnCopyChallengeLink').addEventListener('click', () => {
         const inp = document.getElementById('challengeUrlOutput');
         copyTextSafely(inp.value, '📋 Challenge link copied!');
