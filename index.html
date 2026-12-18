@@ -2209,7 +2209,32 @@ body {
     }
 
     function normalizeStr(s) {
-      return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    const EVO_URL_RE = /^https:\/\/pokeapi\.co\/api\/v2\/evolution-chain\/\d+\/?$/;
+    const CRY_URL_PREFIX = 'https://raw.githubusercontent.com/PokeAPI/cries/';
+
+    function sanitizeEvoUrl(raw) {
+      return typeof raw === 'string' && EVO_URL_RE.test(raw.trim()) ? raw.trim() : null;
+    }
+
+    function sanitizeCryUrl(raw) {
+      return typeof raw === 'string' && raw.startsWith(CRY_URL_PREFIX) ? raw : '';
+    }
+
+    function encodeChallengeBase64(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+
+    function decodeChallengeBase64(encoded) {
+      const bin = atob(encoded);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
     }
 
     function inferFallbackHabitat(types, region) {
@@ -2343,7 +2368,16 @@ body {
       };
     })();
 
-    const EvoChainCache = loadStoredJson(STORAGE_KEYS.EVO, {});
+    const EvoChainCache = (() => {
+      const out = Object.create(null);
+      const raw = loadStoredJson(STORAGE_KEYS.EVO, {});
+      if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+        for (const k of Object.keys(raw)) {
+          if (/^\d{1,6}$/.test(k)) out[k] = raw[k];
+        }
+      }
+      return out;
+    })();
     const AiEnrichedSet = new Set();
 
     // Instant Index Loader (0ms when cached in pokespotle_idx_v4)
@@ -2740,8 +2774,10 @@ body {
        ========================================================================== */
     function buildCinePaletteBarcodeHtml(entity) {
       const types = entity.genres || ['Normal'];
-      const c1 = TYPE_COLORS[normalizeStr(types[0])] || '#cbd5e1';
-      const c2 = TYPE_COLORS[normalizeStr(types[1] || types[0])] || c1;
+      const k1 = normalizeStr(types[0]);
+      const k2 = normalizeStr(types[1] || types[0]);
+      const c1 = Object.prototype.hasOwnProperty.call(TYPE_COLORS, k1) ? TYPE_COLORS[k1] : '#cbd5e1';
+      const c2 = Object.prototype.hasOwnProperty.call(TYPE_COLORS, k2) ? TYPE_COLORS[k2] : c1;
       const st = entity.stats || { hp: 60, atk: 60, def: 60, spa: 60, spd: 60, spe: 60 };
       const total = Math.max(1, st.hp + st.atk + st.def + st.spa + st.spd + st.spe);
 
@@ -2763,7 +2799,8 @@ body {
 
     function getPrimaryTypeGlow(entity) {
       const primary = normalizeStr((entity.genres || ['Normal'])[0]);
-      return hexToRgba(TYPE_COLORS[primary] || '#cbd5e1', 0.24);
+      const color = Object.prototype.hasOwnProperty.call(TYPE_COLORS, primary) ? TYPE_COLORS[primary] : '#cbd5e1';
+      return hexToRgba(color, 0.24);
     }
 
     function syncAuroraToPokemon(entity) {
@@ -2775,8 +2812,8 @@ body {
       }
       const t1 = normalizeStr(entity.genres[0]);
       const t2 = normalizeStr(entity.genres[1] || entity.genres[0]);
-      document.documentElement.style.setProperty('--stage-type-rgb', TYPE_RGB_MAP[t1] || '203, 213, 225');
-      document.documentElement.style.setProperty('--stage-type-rgb-2', TYPE_RGB_MAP[t2] || '148, 163, 184');
+      document.documentElement.style.setProperty('--stage-type-rgb', Object.prototype.hasOwnProperty.call(TYPE_RGB_MAP, t1) ? TYPE_RGB_MAP[t1] : '203, 213, 225');
+      document.documentElement.style.setProperty('--stage-type-rgb-2', Object.prototype.hasOwnProperty.call(TYPE_RGB_MAP, t2) ? TYPE_RGB_MAP[t2] : '148, 163, 184');
     }
 
     /* ==========================================================================
@@ -2973,11 +3010,11 @@ body {
       let familyIds = [dex];
       let evoHydrated = false;
 
-      const evoUrl = sData?.evolution_chain?.url || null;
+      const evoUrl = sanitizeEvoUrl(sData?.evolution_chain?.url);
       if (evoUrl) {
         const parts = evoUrl.split('/').filter(Boolean);
         const chainId = parts[parts.length - 1];
-        const cachedEvo = EvoChainCache[chainId];
+        const cachedEvo = /^\d{1,6}$/.test(chainId) ? EvoChainCache[chainId] : null;
         if (cachedEvo) {
           familyIds = cachedEvo.familyIds;
           if (!isLegendary && cachedEvo.stageMap?.[dex]) {
@@ -3031,8 +3068,8 @@ body {
         bst,
         notableMoves: moveInfo.notableMoves,
         allMoves: moveInfo.allMoves,
-        cryUrl: pData.cries?.latest || pData.cries?.legacy || `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${dex}.ogg`,
-        cryLegacyUrl: pData.cries?.legacy || '',
+        cryUrl: sanitizeCryUrl(pData.cries?.latest) || sanitizeCryUrl(pData.cries?.legacy) || `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${dex}.ogg`,
+        cryLegacyUrl: sanitizeCryUrl(pData.cries?.legacy),
         riddle: englishFlavor || 'A distinctive creature cataloged in the National Pokédex.',
         notes: synthNotesFromDex(dex)
       };
@@ -3047,26 +3084,28 @@ body {
       if (!entity) return;
 
       // 1. Evolution Chain (non-blocking)
-      if (entity.evoUrl && !entity.evoHydrated) {
+      if (entity.evoUrl && !entity.evoHydrated && EVO_URL_RE.test(entity.evoUrl)) {
         const parts = entity.evoUrl.split('/').filter(Boolean);
         const chainId = parts[parts.length - 1];
-        fetch(entity.evoUrl)
-          .then(res => (res.ok ? res.json() : null))
-          .then(eJson => {
-            if (!eJson?.chain) return;
-            const parsed = parseEvolutionChainTree(eJson.chain);
-            EvoChainCache[chainId] = parsed;
-            saveStoredJson(STORAGE_KEYS.EVO, EvoChainCache);
+        if (/^\d{1,6}$/.test(chainId)) {
+          fetch(entity.evoUrl)
+            .then(res => (res.ok ? res.json() : null))
+            .then(eJson => {
+              if (!eJson?.chain) return;
+              const parsed = parseEvolutionChainTree(eJson.chain);
+              EvoChainCache[chainId] = parsed;
+              saveStoredJson(STORAGE_KEYS.EVO, EvoChainCache);
 
-            entity.familyIds = parsed.familyIds;
-            if (!entity.isLegendary && parsed.stageMap?.[entity.dex]) {
-              entity.stage = parsed.stageMap[entity.dex];
-            }
-            entity.evoHydrated = true;
-            ProfileCache.set(entity.dex, entity);
-            patchVisibleCardsInPlace();
-          })
-          .catch(() => {});
+              entity.familyIds = parsed.familyIds;
+              if (!entity.isLegendary && parsed.stageMap?.[entity.dex]) {
+                entity.stage = parsed.stageMap[entity.dex];
+              }
+              entity.evoHydrated = true;
+              ProfileCache.set(entity.dex, entity);
+              patchVisibleCardsInPlace();
+            })
+            .catch(() => {});
+        }
       }
 
       // 2. Gen 4–9 Habitat grounding via Google Search AI (non-blocking, only when key is configured)
@@ -3185,8 +3224,8 @@ body {
 
       function buildCryCandidates(entity) {
         const dex = Number(entity.dex);
-        const latestOgg = entity.cryUrl || (dex ? `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${dex}.ogg` : '');
-        const legacyOgg = entity.cryLegacyUrl || (dex && dex <= 649 ? `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/legacy/${dex}.ogg` : '');
+        const latestOgg = sanitizeCryUrl(entity.cryUrl) || (dex ? `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${dex}.ogg` : '');
+        const legacyOgg = sanitizeCryUrl(entity.cryLegacyUrl) || (dex && dex <= 649 ? `https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/legacy/${dex}.ogg` : '');
         const slug = entity.speciesSlug || FORM_SPECIES_SLUGS[dex] || normalizeStr(entity.title);
         const mp3Url = slug ? `https://play.pokemonshowdown.com/audio/cries/${slug}.mp3` : '';
 
@@ -3597,7 +3636,7 @@ body {
 
       const targetGenresNorm = (target.genres || []).map(normalizeStr);
       const genrePillsHtml = (item.genres || []).map(g =>
-        `<span class="genre-chip ${targetGenresNorm.includes(normalizeStr(g)) ? 'exact' : ''}">${g}</span>`
+        `<span class="genre-chip ${targetGenresNorm.includes(normalizeStr(g)) ? 'exact' : ''}">${escapeHtml(g)}</span>`
       ).join('');
 
       const dexCmp    = compareNum(item.dex, target.dex, 100);
@@ -3626,17 +3665,17 @@ body {
       const displayedMoves = (item.notableMoves || []).slice(0, 4);
       const movesChipsHtml = displayedMoves.map(mv => {
         const isLearned = targetMoveSet.has(normalizeStr(mv));
-        return `<span class="move-chip ${isLearned ? 'exact' : ''}" title="${isLearned ? 'Mystery Pokémon can also learn this move' : 'Not in target move pool'}">${mv}</span>`;
+        return `<span class="move-chip ${isLearned ? 'exact' : ''}" title="${isLearned ? 'Mystery Pokémon can also learn this move' : 'Not in target move pool'}">${escapeHtml(mv)}</span>`;
       }).join('');
 
       const sharedBadgeCls  = isExactWin ? 'exact' : (sharedCount >= 15 ? 'high-overlap' : '');
       const sharedBadgeText = isExactWin ? '100% Move Match' : `${sharedCount} Shared Moves`;
       const barcodeHtml     = buildCinePaletteBarcodeHtml(item);
       const typeGlow        = getPrimaryTypeGlow(item);
-      const artUrl          = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${item.dex}.png`;
 
       const safeItemDex = Number(item.dex) || 0;
       const safeItemTitle = escapeHtml(item.title);
+      const artUrl          = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${safeItemDex}.png`;
       const fallbackSprite = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${safeItemDex}.png`;
       card.innerHTML = `
         ${barcodeHtml}
@@ -3670,13 +3709,13 @@ body {
 
         <!-- 7-Tile Core Base Stats Strip (BST + HP, ATK, DEF, SPA, SPD, SPE) -->
         <div class="stats-7-grid" aria-label="Base Stats Comparison">
-          <div class="s-tile bst-highlight ${bstCmp.cls}" style="animation-delay: 0.14s"><div class="s-tile-lbl">BST</div><div class="s-tile-val">${item.bst}${bstCmp.arrow}</div></div>
-          <div class="s-tile ${hpCmp.cls}" style="animation-delay: 0.17s"><div class="s-tile-lbl">HP</div><div class="s-tile-val">${gStats.hp}${hpCmp.arrow}</div></div>
-          <div class="s-tile ${atkCmp.cls}" style="animation-delay: 0.20s"><div class="s-tile-lbl">ATK</div><div class="s-tile-val">${gStats.atk}${atkCmp.arrow}</div></div>
-          <div class="s-tile ${defCmp.cls}" style="animation-delay: 0.23s"><div class="s-tile-lbl">DEF</div><div class="s-tile-val">${gStats.def}${defCmp.arrow}</div></div>
-          <div class="s-tile ${spaCmp.cls}" style="animation-delay: 0.26s"><div class="s-tile-lbl">SPA</div><div class="s-tile-val">${gStats.spa}${spaCmp.arrow}</div></div>
-          <div class="s-tile ${spdCmp.cls}" style="animation-delay: 0.29s"><div class="s-tile-lbl">SPD</div><div class="s-tile-val">${gStats.spd}${spdCmp.arrow}</div></div>
-          <div class="s-tile ${speCmp.cls}" style="animation-delay: 0.32s"><div class="s-tile-lbl">SPE</div><div class="s-tile-val">${gStats.spe}${speCmp.arrow}</div></div>
+          <div class="s-tile bst-highlight ${bstCmp.cls}" style="animation-delay: 0.14s"><div class="s-tile-lbl">BST</div><div class="s-tile-val">${Number(item.bst) || 0}${bstCmp.arrow}</div></div>
+          <div class="s-tile ${hpCmp.cls}" style="animation-delay: 0.17s"><div class="s-tile-lbl">HP</div><div class="s-tile-val">${Number(gStats.hp) || 0}${hpCmp.arrow}</div></div>
+          <div class="s-tile ${atkCmp.cls}" style="animation-delay: 0.20s"><div class="s-tile-lbl">ATK</div><div class="s-tile-val">${Number(gStats.atk) || 0}${atkCmp.arrow}</div></div>
+          <div class="s-tile ${defCmp.cls}" style="animation-delay: 0.23s"><div class="s-tile-lbl">DEF</div><div class="s-tile-val">${Number(gStats.def) || 0}${defCmp.arrow}</div></div>
+          <div class="s-tile ${spaCmp.cls}" style="animation-delay: 0.26s"><div class="s-tile-lbl">SPA</div><div class="s-tile-val">${Number(gStats.spa) || 0}${spaCmp.arrow}</div></div>
+          <div class="s-tile ${spdCmp.cls}" style="animation-delay: 0.29s"><div class="s-tile-lbl">SPD</div><div class="s-tile-val">${Number(gStats.spd) || 0}${spdCmp.arrow}</div></div>
+          <div class="s-tile ${speCmp.cls}" style="animation-delay: 0.32s"><div class="s-tile-lbl">SPE</div><div class="s-tile-val">${Number(gStats.spe) || 0}${speCmp.arrow}</div></div>
         </div>
 
         <!-- Moves Strip -->
@@ -3901,12 +3940,11 @@ body {
         ? `🎉 Caught in ${state.guesses.length} of ${MAX_GUESSES}!`
         : (customReason || `⚡ Pokémon Revealed (${state.guesses.length}/${MAX_GUESSES})`);
 
-      const artUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${t.dex}.png`;
-      const barcodeHtml = buildCinePaletteBarcodeHtml(t);
-      const typeGlow = getPrimaryTypeGlow(t);
-
       const safeTargetDex = Number(t.dex) || 0;
       const safeTargetTitle = escapeHtml(t.title);
+      const artUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${safeTargetDex}.png`;
+      const barcodeHtml = buildCinePaletteBarcodeHtml(t);
+      const typeGlow = getPrimaryTypeGlow(t);
       const fallbackTargetSprite = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${safeTargetDex}.png`;
       document.getElementById('summaryRevealCard').innerHTML = `
         <div class="summary-showcase">
@@ -3931,13 +3969,13 @@ body {
             </div>
           </div>
           <div class="stats-7-grid">
-            <div class="s-tile exact"><div class="s-tile-lbl">BST</div><div class="s-tile-val">${t.bst}</div></div>
-            <div class="s-tile exact"><div class="s-tile-lbl">HP</div><div class="s-tile-val">${st.hp}</div></div>
-            <div class="s-tile exact"><div class="s-tile-lbl">ATK</div><div class="s-tile-val">${st.atk}</div></div>
-            <div class="s-tile exact"><div class="s-tile-lbl">DEF</div><div class="s-tile-val">${st.def}</div></div>
-            <div class="s-tile exact"><div class="s-tile-lbl">SPA</div><div class="s-tile-val">${st.spa}</div></div>
-            <div class="s-tile exact"><div class="s-tile-lbl">SPD</div><div class="s-tile-val">${st.spd}</div></div>
-            <div class="s-tile exact"><div class="s-tile-lbl">SPE</div><div class="s-tile-val">${st.spe}</div></div>
+            <div class="s-tile exact"><div class="s-tile-lbl">BST</div><div class="s-tile-val">${Number(t.bst) || 0}</div></div>
+            <div class="s-tile exact"><div class="s-tile-lbl">HP</div><div class="s-tile-val">${Number(st.hp) || 0}</div></div>
+            <div class="s-tile exact"><div class="s-tile-lbl">ATK</div><div class="s-tile-val">${Number(st.atk) || 0}</div></div>
+            <div class="s-tile exact"><div class="s-tile-lbl">DEF</div><div class="s-tile-val">${Number(st.def) || 0}</div></div>
+            <div class="s-tile exact"><div class="s-tile-lbl">SPA</div><div class="s-tile-val">${Number(st.spa) || 0}</div></div>
+            <div class="s-tile exact"><div class="s-tile-lbl">SPD</div><div class="s-tile-val">${Number(st.spd) || 0}</div></div>
+            <div class="s-tile exact"><div class="s-tile-lbl">SPE</div><div class="s-tile-val">${Number(st.spe) || 0}</div></div>
           </div>
         </div>
       `;
@@ -3948,11 +3986,12 @@ body {
 
     function updateChallengeBuilderUi(selected) {
       state.challengeSelected = selected;
-      const genInfo = getGenInfoFromDex(selected.dex);
-      document.getElementById('challengeSelSprite').src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${selected.dex}.png`;
+      const safeDex = Number(selected.dex) || 25;
+      const genInfo = getGenInfoFromDex(safeDex);
+      document.getElementById('challengeSelSprite').src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${safeDex}.png`;
       document.getElementById('challengeSelName').textContent = selected.title;
-      document.getElementById('challengeSelSub').textContent = `National Dex #${selected.dex} · Gen ${genInfo.gen} · ${genInfo.region}`;
-      const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ dex: selected.dex }))));
+      document.getElementById('challengeSelSub').textContent = `National Dex #${safeDex} · Gen ${genInfo.gen} · ${genInfo.region}`;
+      const payload = encodeChallengeBase64({ dex: safeDex });
       document.getElementById('challengeUrlOutput').value = `${window.location.href.split('#')[0]}#challenge=${payload}`;
     }
 
@@ -3967,12 +4006,16 @@ body {
     }
 
     function renderGuideAndStats() {
-      const winPct = state.stats.played ? Math.round((state.stats.won / state.stats.played) * 100) : 0;
+      const safePlayed = Number(state.stats.played) || 0;
+      const safeWon = Number(state.stats.won) || 0;
+      const safeStreak = Number(state.stats.streak) || 0;
+      const safeMaxStreak = Number(state.stats.maxStreak) || 0;
+      const winPct = safePlayed ? Math.round((safeWon / safePlayed) * 100) : 0;
       document.getElementById('statsSummaryGrid').innerHTML = `
-        <div class="stat-box"><div class="stat-num">${state.stats.played}</div><div class="stat-lbl">Played</div></div>
+        <div class="stat-box"><div class="stat-num">${safePlayed}</div><div class="stat-lbl">Played</div></div>
         <div class="stat-box"><div class="stat-num">${winPct}%</div><div class="stat-lbl">Win %</div></div>
-        <div class="stat-box"><div class="stat-num">${state.stats.streak}</div><div class="stat-lbl">Streak</div></div>
-        <div class="stat-box"><div class="stat-num">${state.stats.maxStreak}</div><div class="stat-lbl">Max</div></div>
+        <div class="stat-box"><div class="stat-num">${safeStreak}</div><div class="stat-lbl">Streak</div></div>
+        <div class="stat-box"><div class="stat-num">${safeMaxStreak}</div><div class="stat-lbl">Max</div></div>
       `;
     }
 
@@ -4107,13 +4150,15 @@ body {
         const matches = queryPokeIndex(e.target.value, 6);
         if (!matches.length) { chDD.classList.remove('open'); chDD.innerHTML = ''; return; }
         chDD.innerHTML = matches.map(item => {
-          const gi = getGenInfoFromDex(item.dex);
-          return `<div class="ac-row" data-ch-dex="${item.dex}" data-ch-title="${item.title}">
+          const safeDex = Number(item.dex) || 0;
+          const safeTitle = escapeHtml(item.title);
+          const gi = getGenInfoFromDex(safeDex);
+          return `<div class="ac-row" data-ch-dex="${safeDex}" data-ch-title="${safeTitle}">
             <div class="ac-row-left">
-              <img class="ac-mini-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${item.dex}.png" alt="${item.title}" loading="lazy" />
-              <div><div class="ac-row-title">${item.title}</div><div class="ac-row-sub">Gen ${gi.gen} · ${gi.region}</div></div>
+              <img class="ac-mini-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${safeDex}.png" alt="${safeTitle}" loading="lazy" />
+              <div><div class="ac-row-title">${safeTitle}</div><div class="ac-row-sub">Gen ${Number(gi.gen) || 1} · ${escapeHtml(gi.region)}</div></div>
             </div>
-            <span class="ac-row-dex">#${item.dex}</span>
+            <span class="ac-row-dex">#${safeDex}</span>
           </div>`;
         }).join('');
         chDD.classList.add('open');
@@ -4358,12 +4403,16 @@ body {
       try {
         const hash = window.location.hash || '';
         if (hash.startsWith('#challenge=')) {
-          const decoded = JSON.parse(decodeURIComponent(escape(atob(hash.slice('#challenge='.length)))));
-          const dex = Number(decoded?.dex || (decoded?.id ? String(decoded.id).replace('poke_', '') : 0));
-          if (dex >= 1 && dex <= 1025) {
-            forcedChallengeDex = dex;
-            state.playMode = 'challenge';
-            showToast('⚔️ Pokémon Challenge loaded!');
+          const encoded = hash.slice('#challenge='.length);
+          if (encoded && encoded.length <= 256) {
+            const decoded = decodeChallengeBase64(encoded);
+            const rawDex = decoded?.dex ?? (decoded?.id ? String(decoded.id).replace(/^poke_/, '') : 0);
+            const dex = Number(rawDex);
+            if (Number.isInteger(dex) && dex >= 1 && dex <= 1025) {
+              forcedChallengeDex = dex;
+              state.playMode = 'challenge';
+              showToast('⚔️ Pokémon Challenge loaded!');
+            }
           }
         }
       } catch (_) {}
